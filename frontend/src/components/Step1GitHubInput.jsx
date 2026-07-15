@@ -30,6 +30,28 @@ function Step1GitHubInput({ onSubmit, initialUrl }) {
 
     setLoading(true);
     try {
+      // Step 0: Check for existing session
+      setLoadingMessage('Checking for existing session...');
+      try {
+        const existingSession = await api.checkExistingSession(githubUrl);
+        if (existingSession && existingSession.session_id) {
+          console.log('🔄 Found existing session:', existingSession);
+          setLoadingMessage('Restoring existing session...');
+
+          // Pass data to App.jsx in the expected format
+          onSubmit({
+            sessionId: existingSession.session_id,
+            suggestions: existingSession.suggestions || [],
+            projectName: existingSession.project_name || 'Demo Project',
+            analysisData: null,
+            uploadedVideos: existingSession.uploaded_videos || {}
+          });
+          return;
+        }
+      } catch (checkErr) {
+        console.log('No existing session found or error checking:', checkErr);
+      }
+
       // Step 1: Analyze repository
       setLoadingMessage('Analyzing repository...');
       const analysisResponse = await api.analyzeGitHub(githubUrl);

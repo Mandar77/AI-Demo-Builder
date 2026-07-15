@@ -21,6 +21,32 @@ class DecimalEncoder(json.JSONEncoder):
         return super(DecimalEncoder, self).default(obj)
 
 
+def get_session_by_github_url(github_url):
+    """
+    Get a session from DynamoDB by github_url using a scan
+
+    Args:
+        github_url: GitHub repository URL
+
+    Returns:
+        dict: Session data or None if not found
+    """
+    try:
+        from boto3.dynamodb.conditions import Attr
+        response = table.scan(
+            FilterExpression=Attr('github_url').eq(github_url)
+        )
+        items = response.get('Items', [])
+        if items:
+            # Sort by created_at descending if multiple sessions exist
+            items.sort(key=lambda x: x.get('created_at', ''), reverse=True)
+            return items[0]
+        return None
+    except ClientError as e:
+        print(f"Error scanning for session by github_url: {e}")
+        raise
+
+
 def get_session(session_id):
     """
     Get a session from DynamoDB

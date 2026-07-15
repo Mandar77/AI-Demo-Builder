@@ -288,6 +288,20 @@ const api = {
     return response;
   },
 
+  async checkExistingSession(githubUrl) {
+    try {
+      const response = await apiClient.get(`/session/check/status`, {
+        params: { github_url: githubUrl }
+      });
+      return response;
+    } catch (error) {
+      if (error.message && error.message.includes('not found')) {
+        return null;
+      }
+      throw error;
+    }
+  },
+
   async healthCheck() {
     try {
       const response = await apiClient.get('/health');

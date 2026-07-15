@@ -26,6 +26,9 @@ function App() {
     setSessionId(data.sessionId);
     setSuggestions(data.suggestions || []);
     setProjectName(data.projectName || data.analysisData?.repo_name || 'Demo Project');
+    if (data.uploadedVideos && Object.keys(data.uploadedVideos).length > 0) {
+        setUploadedVideos(data.uploadedVideos);
+    }
     setCurrentStep(2);
   }, []);
 
@@ -222,6 +225,7 @@ function App() {
             <Step2SuggestionsWithUpload
               sessionId={sessionId}
               suggestions={suggestions}
+              initialUploadedVideos={uploadedVideos}
               onAllVideosUploaded={handleAllVideosUploaded}
               onBack={handleBack}
             />

@@ -8,7 +8,7 @@ import sys
 import os
 sys.path.append(os.path.join(os.path.dirname(__file__), '../../shared'))
 
-from dynamo_utils import get_session
+from dynamo_utils import get_session, get_session_by_github_url
 from error_handler import success_response, error_response, handle_lambda_error
 
 
@@ -26,22 +26,31 @@ def lambda_handler(event, context):
     if event.get('pathParameters'):
         session_id = event['pathParameters'].get('session_id')
     
-    # Fallback: try query string
-    if not session_id and event.get('queryStringParameters'):
-        session_id = event['queryStringParameters'].get('session_id')
-    
+    # Check for github_url in query string first (for checking existing sessions)
+    github_url = None
+    if event.get('queryStringParameters'):
+        github_url = event['queryStringParameters'].get('github_url')
+        if not session_id:
+            session_id = event['queryStringParameters'].get('session_id')
+
     # Fallback: try body
-    if not session_id:
+    if not session_id and not github_url:
         body = event.get('body', '{}')
         if isinstance(body, str):
             body = json.loads(body)
         session_id = body.get('session_id')
+        github_url = body.get('github_url')
     
-    if not session_id:
-        return error_response('session_id is required', 400)
+    if not session_id and not github_url:
+        return error_response('session_id or github_url is required', 400)
     
     # Get session from DynamoDB
-    session = get_session(session_id)
+    if github_url and (not session_id or session_id == 'check'):
+        session = get_session_by_github_url(github_url)
+        if session:
+            session_id = session.get('id')
+    else:
+        session = get_session(session_id)
     
     if not session:
         return error_response('Session not found', 404)
@@ -52,7 +61,9 @@ def lambda_handler(event, context):
         'status': session.get('status', 'unknown'),
         'github_url': session.get('github_url', ''),
         'project_name': session.get('project_name', ''),
+        'suggestions': session.get('suggestions', []),
         'suggestions_count': len(session.get('suggestions', [])),
+        'uploaded_videos': session.get('uploaded_videos', {}),
         'uploaded_videos_count': len(session.get('uploaded_videos', {})),
         'demo_url': session.get('demo_url', ''),
         'created_at': session.get('created_at', ''),

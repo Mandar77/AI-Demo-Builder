@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Upload, Video, CheckCircle, AlertCircle, Loader, ArrowLeft, ArrowRight } from 'lucide-react';
 import api from '../services/api';
 
-function Step2SuggestionsWithUpload({ sessionId, suggestions = [], onAllVideosUploaded, onBack }) {
-  const [uploadedVideos, setUploadedVideos] = useState({});
+function Step2SuggestionsWithUpload({ sessionId, suggestions = [], initialUploadedVideos = {}, onAllVideosUploaded, onBack }) {
+  const [uploadedVideos, setUploadedVideos] = useState(initialUploadedVideos || {});
   const [uploading, setUploading] = useState({});
   const [uploadProgress, setUploadProgress] = useState({});
   const [errors, setErrors] = useState({});
